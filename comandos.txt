@@ -1,0 +1,112 @@
+# Creacion de base de datos
+
+CREATE DATABASE IF NOT EXISTS tienda_db;
+USE tienda_db;
+
+# Creacion de datos para la tabla
+
+from decimal import Decimal
+import random
+from productos.models import Producto
+
+nombres = [
+    "Camiseta", "Pantalón", "Zapatos", "Bolso", "Sombrero", "Bufanda", "Reloj",
+    "Pulsera", "Collar", "Anillo", "Chaqueta", "Sudadera", "Gorra", "Cinturón",
+    "Guantes", "Calcetines", "Blusa", "Vestido", "Sandalias", "Botas",
+    "Mochila", "Lentes", "Traje", "Corbata", "Chaleco", "Pijama", "Camisa",
+    "Falda", "Abrigo", "Pantaloneta", "Zapatillas", "Paraguas", "Billetera",
+    "Aretes", "Taza", "Perfume", "Cartera", "Llaveros", "Audífonos", "Agenda",
+    "Bolígrafo", "Cuaderno", "Maletín", "Camiseta deportiva", "Pantalón corto",
+    "Gafas de sol", "Bufanda de lana", "Reloj inteligente", "Chaqueta impermeable", "Botines"
+]
+
+for nombre in nombres:
+    precio = round(random.uniform(5.00, 99.99), 2)
+    disponible = random.choice([True, False])
+    Producto.objects.create(
+        nombre=nombre,
+        precio=Decimal(precio),
+        disponible=disponible
+    )
+
+print("✅ 50 productos creados exitosamente.")
+
+1.
+•	Usa el ORM de Django para recuperar todos los registros de la tabla Producto.
+
+from productos.models import Producto
+
+productos = Producto.objects.all()
+for producto in productos:
+    print(producto.nombre, producto.precio, producto.disponible)
+
+2.
+o	Todos los productos con un precio mayor a 50.
+
+productos = Producto.objects.filter(precio__gte=50)
+for producto in productos:
+    print (producto.nombre, producto.precio)
+
+o	Productos cuyo nombre empiece con la letra "A".
+
+# se usa la i adelante de "contains" para que no sea sensible a las mayusculas
+
+productos = Producto.objects.filter(nombre__icontains='a')
+for producto in productos:
+    print (producto.nombre)
+
+o	Productos disponibles.
+
+productos = Producto.objects.filter(nombre__icontains='a')
+for producto in productos:
+    print (producto.nombre)
+
+3.
+•	Escribe una consulta SQL que obtenga los productos cuyo precio sea menor a 100.
+
+productos = Producto.objects.filter(precio__lte=100)
+for producto in productos:
+    print (producto.nombre, producto.precio)
+
+•	Ejecuta la consulta utilizando raw() en Django.
+
+precio = 100
+productos = Producto.objects.raw("SELECT * FROM productos_producto WHERE precio <= %s", [precio])
+for producto in productos:
+    print (producto.nombre, producto.precio)
+
+4.
+•	Ejecuta una consulta SQL personalizada con raw().
+
+# mi consulta: filtrar los productos disponibles con precio mayor a 50 y los ordena de mayor a menor
+
+precio = 50
+productos = Producto.objects.raw(
+    "SELECT * FROM productos_producto WHERE disponible = TRUE AND precio > %s ORDER BY precio DESC",
+    [precio]
+)
+
+for p in productos:
+    print(p.nombre, p.precio, p.disponible)
+
+5.
+•	Crea un índice en el campo nombre del modelo Producto.
+
+6.
+•	Recupera todos los productos pero excluyendo el campo disponible.
+
+7.
+•	Usa annotate() para calcular un campo adicional llamado precio_con_impuesto, donde el impuesto sea del 16%.
+
+8.
+•	Ejecuta una consulta con raw(), pero esta vez utilizando parámetros en lugar de valores fijos.
+
+9.
+•	Usa connection.cursor() para ejecutar un SQL INSERT, UPDATE o DELETE directamente en la base de datos.
+
+10.
+•	Crea una conexión manual a la base de datos en Django.
+•	Recupera datos usando un cursor y explica sus ventajas y desventajas frente al ORM.
+
+11.
+•	Invoca un procedimiento almacenado desde Django usando cursor.callproc().
