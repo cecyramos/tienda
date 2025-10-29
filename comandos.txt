@@ -92,8 +92,18 @@ for p in productos:
 5.
 •	Crea un índice en el campo nombre del modelo Producto.
 
+En la línea 4 se agregó "db_index=True" al nombre y se realizaron las migraciones.
+
+producto = Producto.objects.get(nombre='Camiseta')
+print(producto.nombre, producto.precio)
+
 6.
 •	Recupera todos los productos pero excluyendo el campo disponible.
+
+productos = Producto.objects.defer('disponible')
+
+for p in productos:
+    print(p.nombre, p.precio)
 
 7.
 •	Usa annotate() para calcular un campo adicional llamado precio_con_impuesto, donde el impuesto sea del 16%.
