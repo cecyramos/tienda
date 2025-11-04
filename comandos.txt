@@ -31,7 +31,13 @@ for nombre in nombres:
 
 print("✅ 50 productos creados exitosamente.")
 
+# DESARROLLO DE PREGUNTAS Y COMANDOS
+
 1.
+•	Crea un modelo llamado Producto
+
+# Se agregó a models.py
+
 •	Usa el ORM de Django para recuperar todos los registros de la tabla Producto.
 
 from productos.models import Producto
@@ -57,9 +63,9 @@ for producto in productos:
 
 o	Productos disponibles.
 
-productos = Producto.objects.filter(nombre__icontains='a')
+productos_disponibles = Producto.objects.filter(disponible=True)
 for producto in productos:
-    print (producto.nombre)
+    print(producto.nombre, producto.precio, producto.disponible)
 
 3.
 •	Escribe una consulta SQL que obtenga los productos cuyo precio sea menor a 100.
@@ -90,9 +96,16 @@ for p in productos:
     print(p.nombre, p.precio, p.disponible)
 
 5.
+•	Investiga qué son los índices en bases de datos y su utilidad en Django.
+
+Un índice es una estructura de datos auxiliar que permite que la base de datos encuentre filas más rápido sin tener que revisar toda la tabla.
+Django permite crear índices automáticamente (claves primarias, campos únicos, claves foranas) o de forma personalizada (definidos en los modelos).
+
 •	Crea un índice en el campo nombre del modelo Producto.
 
-En la línea 4 se agregó "db_index=True" al nombre y se realizaron las migraciones.
+# En la línea 4 se agregó "db_index=True" al nombre y se realizaron las migraciones.
+
+•	Verifica el impacto en la eficiencia de búsqueda.
 
 producto = Producto.objects.get(nombre='Camiseta')
 print(producto.nombre, producto.precio)
@@ -105,18 +118,135 @@ productos = Producto.objects.defer('disponible')
 for p in productos:
     print(p.nombre, p.precio)
 
+•	Explica cómo Django maneja la omisión de ciertos campos en consultas.
+
+Django maneja la omisión de campos ajustando la consulta SQL para no traer esas columnas y marcando los campos faltantes como “diferidos”.
+Esto permite optimizar rendimiento sin alterar el modelo ni los datos reales.
+
 7.
 •	Usa annotate() para calcular un campo adicional llamado precio_con_impuesto, donde el impuesto sea del 16%.
+
+from django.db.models import F, DecimalField, ExpressionWrapper
+from productos.models import Producto
+
+productos = Producto.objects.annotate(
+    precio_con_impuesto=ExpressionWrapper(
+        F('precio') * 1.16,
+        output_field=DecimalField(max_digits=6, decimal_places=2)
+    )
+)
+
+•	Muestra el resultado con el nuevo campo.
+
+
+for p in productos:
+    print(p.nombre, p.precio, round(p.precio_con_impuesto, 2))
 
 8.
 •	Ejecuta una consulta con raw(), pero esta vez utilizando parámetros en lugar de valores fijos.
 
+from productos.models import Producto
+
+precio_min = 50
+precio_max = 100
+disponible = True
+
+productos = Producto.objects.raw(
+    "SELECT * FROM productos_producto WHERE precio BETWEEN %s AND %s AND disponible = %s",
+    [precio_min, precio_max, disponible]
+)
+
+for p in productos:
+    print(p.nombre, p.precio, p.disponible)
+
+
+•	Explica la diferencia y beneficios de esta técnica.
+
+Django sustituye cada %s por el valor correspondiente.
+Con esta modalidad, las consultas son más seguras, pueden ser reutilizadas, y son más limpias y escalables.
+
 9.
 •	Usa connection.cursor() para ejecutar un SQL INSERT, UPDATE o DELETE directamente en la base de datos.
 
+from django.db import connection
+
+# Insert
+
+with connection.cursor() as cursor:
+    cursor.execute(
+        "INSERT INTO productos_producto (nombre, precio, disponible) VALUES (%s, %s, %s)",
+        ['Camisa clásica', 69.99, True]
+    )
+
+# Update
+
+with connection.cursor() as cursor:
+    cursor.execute(
+        "UPDATE productos_producto SET precio = %s WHERE nombre = %s",
+        [79.99, 'Camisa clásica']
+    )
+
+# Delete
+
+with connection.cursor() as cursor:
+    cursor.execute(
+        "DELETE FROM productos_producto WHERE precio < %s",
+        [10]
+    )
+
+•	Explica cuándo es recomendable usar esta técnica.
+
+El ORM de Django cubre la mayoría de las operaciones, sin embargo, hay situaciones donde es útil o necesario ejecutar SQL crudo.
+Ejemplo: Para operaciones complejas, para actualizaciones masivas, si se necesita usar funciones específicas del motor SQL o cuando se ejectuan scripts administrativos o migraciones.
+
 10.
 •	Crea una conexión manual a la base de datos en Django.
+
+conexion = connections['default']
+
+with conexion.cursor() as cursor:
+    cursor.execute(
+        "SELECT nombre, precio FROM productos_producto WHERE precio > %s",
+        [50]
+    )
+    productos = cursor.fetchall()
+
 •	Recupera datos usando un cursor y explica sus ventajas y desventajas frente al ORM.
 
+for p in productos:
+    print(p)
+
+Ventajas: Rendimiento, Flexibilidad, Control, Integración con SQL.
+Desventajas: Menos seguro, Sin abstracción del modelo, Sin validación del modelo, Portabilidad limitada, Mayor mantenimiento.
+
 11.
+•	Investiga qué son los procedimientos almacenados y cómo se usan en Django.
+
+Un procedimiento almacenado es un conjunto de instrucciones SQL que se almacena en el servidor de base de datos (no en el código Python) y que se puede ejecutar cuando sea necesario.
+
 •	Invoca un procedimiento almacenado desde Django usando cursor.callproc().
+
+# Primero se crea el procedimiento en la base de datos (hay que salir del shell de python)
+
+mysql -u nombre_usuario -p nombre_base_de_datos
+mysql -u root -p tienda_db
+
+DELIMITER //
+CREATE PROCEDURE productos_caros(IN precio_min DECIMAL(5,2))
+BEGIN
+    SELECT * FROM productos_producto WHERE precio > precio_min;
+END //
+DELIMITER ;
+
+exit;
+
+# Volviendo al shell de python se llama el procedimiento
+
+from django.db import connection
+
+with connection.cursor() as cursor:
+    cursor.callproc('productos_caros', [50])
+    resultados = cursor.fetchall()
+
+for fila in resultados:
+    print(fila)
